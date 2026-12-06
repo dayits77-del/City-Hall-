@@ -25,17 +25,25 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure pre-installed Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDK_MGR=$(command -v sdkmanager || find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
+          if [ -n "$SDK_MGR" ]; then
+            yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
+            "$SDK_MGR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null || true
+          fi
 
       - name: Install dependencies & build web bundle
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Initialize Capacitor Android project
         run: |
-          npm install --no-save @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0
+          npm install --no-save --legacy-peer-deps @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0
           if [ ! -d "android" ]; then
             npx cap add android
           fi
@@ -45,20 +53,20 @@ jobs:
         run: |
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p "android/app/src/main/res/$dir"
-            cp public/pwa-192x192.png "android/app/src/main/res/$dir/ic_launcher.png"
-            cp public/pwa-192x192.png "android/app/src/main/res/$dir/ic_launcher_round.png"
-            cp public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+            cp -f public/pwa-192x192.png "android/app/src/main/res/$dir/ic_launcher.png"
+            cp -f public/pwa-192x192.png "android/app/src/main/res/$dir/ic_launcher_round.png"
+            cp -f public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher_foreground.png"
           done
 
       - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Rename APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Urbanist-Peak.apk
+          cp -f android/app/build/outputs/apk/debug/app-debug.apk Urbanist-Peak.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
