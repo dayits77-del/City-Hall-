@@ -1,0 +1,6 @@
+{
+  "name": "Urbanist Peak",
+  "description": "Low-poly isometric city-building game with integrated traffic simulation, multi-modal transit, freight logistics, touch controls, and full offline PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
